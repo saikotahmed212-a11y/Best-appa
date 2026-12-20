@@ -1,0 +1,6 @@
+{
+  "name": "AutoPilot",
+  "description": "Hardened zero-leak browser automation with scoped VPN, authenticated local proxy bridge, Unlimited Dec 2026 profiles, and Dual Root/Shizuku engine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

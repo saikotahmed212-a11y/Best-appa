@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AutoPilot" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#0E1117</item>
+        <item name="android:statusBarColor">#0E1117</item>
+        <item name="android:navigationBarColor">#0E1117</item>
+    </style>
+    <style name="Theme.MyApplication" parent="Theme.AutoPilot" />
+</resources>

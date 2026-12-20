@@ -1,0 +1,101 @@
+name: Build AutoPilot v7 Debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Safely extract newest ZIP if present
+        shell: bash
+        run: |
+          NEWEST_ZIP=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$NEWEST_ZIP" ]; then
+            echo "Extracting $NEWEST_ZIP (preserving .git, .github, and *.zip)..."
+            mkdir -p _unzipped_tmp
+            if command -v unzip >/dev/null 2>&1; then
+              unzip -qo "$NEWEST_ZIP" -d _unzipped_tmp
+            else
+              python3 -c "import zipfile; zipfile.ZipFile('$NEWEST_ZIP').extractall('_unzipped_tmp')"
+            fi
+            SRC="_unzipped_tmp"
+            if [ ! -f "$SRC/settings.gradle.kts" ] && [ "$(ls -1 "$SRC" | wc -l)" -eq 1 ]; then
+              INNER=$(ls -1 "$SRC")
+              if [ -d "$SRC/$INNER" ]; then
+                SRC="$SRC/$INNER"
+              fi
+            fi
+            shopt -s dotglob
+            for item in "$SRC"/*; do
+              base=$(basename "$item")
+              if [ "$base" != ".git" ] && [ "$base" != ".github" ] && [[ "$base" != *.zip ]]; then
+                rm -rf "./$base"
+                mv "$item" "./$base"
+              fi
+            done
+            rm -rf _unzipped_tmp
+          fi
+
+      - name: Static Safety Audit (Zero !!, Zero Rufus, Zero Global Auth, Zero Disallowed TUN)
+        shell: bash
+        run: |
+          FAIL=0
+          if grep -rnE '\!\!' app/src/main/java/ 2>/dev/null | grep -v '\/\/'; then
+            echo "::error::Unsafe !! assertion found in Kotlin sources!"
+            FAIL=1
+          fi
+          if grep -rniE '\brufus\b' app/src/main/java/ app/src/main/res/ 2>/dev/null; then
+            echo "::error::Forbidden 'rufus' reference found!"
+            FAIL=1
+          fi
+          if grep -rnE 'Authenticator\.setDefault\(' app/src/main/java/ 2>/dev/null; then
+            echo "::error::Global Authenticator.setDefault() is forbidden!"
+            FAIL=1
+          fi
+          if grep -rnE 'addDisallowedApplication\(' app/src/main/java/ 2>/dev/null; then
+            echo "::error::addDisallowedApplication() is forbidden! Use addAllowedApplication()."
+            FAIL=1
+          fi
+          exit $FAIL
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK (API 35)
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build Debug APK
+        run: gradle clean :app:assembleDebug --stacktrace
+
+      - name: Verify APK & SHA-256
+        shell: bash
+        run: |
+          APK=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          test -f "$APK"
+          sha256sum "$APK" | tee apk.sha256
+
+      - name: Upload AutoPilot-v7-debug-apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoPilot-v7-debug-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            apk.sha256

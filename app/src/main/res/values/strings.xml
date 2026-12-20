@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">AutoPilot</string>
+    <string name="vpn_notification_channel">AutoPilot Proxy Tunnel</string>
+    <string name="vpn_notification_title">AutoPilot Protected Tunnel</string>
+    <string name="vpn_notification_text">Scoped to AutoPilot app only • Fail-closed kill switch</string>
+    <string name="automation_notification_channel">AutoPilot Automation</string>
+    <string name="automation_notification_title">AutoPilot Session Active</string>
+    <string name="owner_default_name">Rajuyan Ahmed Saikot</string>
+    <string name="owner_default_email">saikot@local.vault</string>
+    <string name="owner_default_telegram">https://t.me/autopilotapp</string>
+    <string name="download_blocked_warning">Direct download blocked: Android DownloadManager bypasses WebView proxy and leaks your real IP.</string>
+    <string name="external_intent_blocked">External app link blocked to prevent out-of-tunnel IP leak.</string>
+    <string name="webview_outdated_banner">Android System WebView is outdated. Update via Play Store for full proxy &amp; script isolation.</string>
+    <string name="challenge_paused_badge">Challenge — Tap to Solve</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer security shield -->
+    <path
+        android:fillColor="#0EA5E9"
+        android:fillAlpha="0.22"
+        android:pathData="M54,22L79,31V53C79,68.8 68.4,81.4 54,86C39.6,81.4 29,68.8 29,53V31L54,22Z" />
+    <!-- Bold shield outline -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,25L76,33V52.8C76,66.5 66.7,77.6 54,82C41.3,77.6 32,66.5 32,52.8V33L54,25ZM54,30.2L37,36.4V52.8C37,63.7 44.1,72.7 54,76.7C63.9,72.7 71,63.7 71,52.8V36.4L54,30.2Z" />
+    <!-- AutoPilot geometric "A" stealth delta -->
+    <path
+        android:fillColor="#F0F9FF"
+        android:pathData="M54,36L67,68H60.2L57.5,60.6H50.5L47.8,68H41L54,36ZM54,47.5L52,54.8H56L54,47.5Z" />
+    <!-- Emerald verified lock dot -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,70.5m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+</vector>
