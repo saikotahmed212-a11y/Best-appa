@@ -75,6 +75,34 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
+      - name: Create debug keystore if missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          CFG=$(ls app/build.gradle.kts app/build.gradle 2>/dev/null | head -n 1 || true)
+          getv() {
+            V=""
+            if [ -n "$CFG" ]; then
+              V=$(grep -E "^[[:space:]]*$1[[:space:]]*(=|[[:space:]])" "$CFG" | head -n 1 | sed -E 's/.*["'"'"']([^"'"'"']*)["'"'"'].*/\1/' || true)
+            fi
+            case "$V" in
+              ""|*"("*|*"="*|*" "*) V="$2" ;;
+            esac
+            echo "$V"
+          }
+          ALIAS=$(getv keyAlias androiddebugkey)
+          SPASS=$(getv storePassword android)
+          KPASS=$(getv keyPassword "$SPASS")
+          echo "Debug keystore alias: $ALIAS"
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storetype JKS \
+              -storepass "$SPASS" -keypass "$KPASS" -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          cp -n debug.keystore app/debug.keystore 2>/dev/null || true
+          ls -l debug.keystore
+
       - name: Build Debug APK
         run: gradle clean :app:assembleDebug --stacktrace
 
