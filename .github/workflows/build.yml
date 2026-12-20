@@ -75,7 +75,7 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Create debug keystore if missing
+      - name: Create debug keystore (always fresh)
         shell: bash
         run: |
           set -euo pipefail
@@ -94,14 +94,13 @@ jobs:
           SPASS=$(getv storePassword android)
           KPASS=$(getv keyPassword "$SPASS")
           echo "Debug keystore alias: $ALIAS"
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -keystore debug.keystore -storetype JKS \
-              -storepass "$SPASS" -keypass "$KPASS" -alias "$ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          cp -n debug.keystore app/debug.keystore 2>/dev/null || true
-          ls -l debug.keystore
+          rm -f debug.keystore app/debug.keystore
+          keytool -genkeypair -keystore debug.keystore -storetype JKS \
+            -storepass "$SPASS" -keypass "$KPASS" -alias "$ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          cp debug.keystore app/debug.keystore
+          ls -l debug.keystore app/debug.keystore
 
       - name: Build Debug APK
         run: gradle clean :app:assembleDebug --stacktrace
