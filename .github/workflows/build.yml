@@ -75,35 +75,37 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Create debug keystore (always fresh)
+      - name: Create CI debug keystore and Gradle init script
         shell: bash
         run: |
           set -euo pipefail
-          CFG=$(ls app/build.gradle.kts app/build.gradle 2>/dev/null | head -n 1 || true)
-          getv() {
-            V=""
-            if [ -n "$CFG" ]; then
-              V=$(grep -E "^[[:space:]]*$1[[:space:]]*(=|[[:space:]])" "$CFG" | head -n 1 | sed -E 's/.*["'"'"']([^"'"'"']*)["'"'"'].*/\1/' || true)
-            fi
-            case "$V" in
-              ""|*"("*|*"="*|*" "*) V="$2" ;;
-            esac
-            echo "$V"
-          }
-          ALIAS=$(getv keyAlias androiddebugkey)
-          SPASS=$(getv storePassword android)
-          KPASS=$(getv keyPassword "$SPASS")
-          echo "Debug keystore alias: $ALIAS"
-          rm -f debug.keystore app/debug.keystore
-          keytool -genkeypair -keystore debug.keystore -storetype JKS \
-            -storepass "$SPASS" -keypass "$KPASS" -alias "$ALIAS" \
+          rm -f "$GITHUB_WORKSPACE/ci-debug.keystore"
+          keytool -genkeypair -keystore "$GITHUB_WORKSPACE/ci-debug.keystore" -storetype JKS \
+            -storepass android -keypass android -alias androiddebugkey \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
-          cp debug.keystore app/debug.keystore
-          ls -l debug.keystore app/debug.keystore
+          # Old keystore files may conflict, remove them
+          rm -f debug.keystore app/debug.keystore
+          cat > "$RUNNER_TEMP/force-signing.gradle" <<'GRADLE'
+          allprojects { p ->
+            p.afterEvaluate {
+              def android = p.extensions.findByName("android")
+              if (android != null) {
+                android.signingConfigs.all { sc ->
+                  sc.storeFile = new File(System.getenv("GITHUB_WORKSPACE"), "ci-debug.keystore")
+                  sc.storeType = "jks"
+                  sc.storePassword = "android"
+                  sc.keyAlias = "androiddebugkey"
+                  sc.keyPassword = "android"
+                }
+              }
+            }
+          }
+          GRADLE
+          ls -l "$GITHUB_WORKSPACE/ci-debug.keystore" "$RUNNER_TEMP/force-signing.gradle"
 
       - name: Build Debug APK
-        run: gradle clean :app:assembleDebug --stacktrace
+        run: gradle clean :app:assembleDebug --stacktrace --init-script "$RUNNER_TEMP/force-signing.gradle"
 
       - name: Verify APK & SHA-256
         shell: bash
